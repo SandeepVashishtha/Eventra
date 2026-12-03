@@ -35,6 +35,8 @@ import HackathonCard from "@/components/ui/HackathonCard";
 import ProjectCard from "@/components/ui/ProjectCard";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import OrganizerAnalyticsDashboard from "@/components/analytics/OrganizerAnalyticsDashboard";
+import { getMyTickets } from "@/lib/eventTicketApi";
+import EventTicketCard from "@/components/tickets/EventTicketCard";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -44,6 +46,7 @@ export default function DashboardPage() {
   const [authError, setAuthError] = useState(false);
   const [activeTab, setActiveTab] = useState("events");
 
+  const [myTickets, setMyTickets] = useState([]);
   const [myEvents, setMyEvents] = useState([]);
   const [allEvents, setAllEvents] = useState([]);
   const [selectedAnalyticsEventId, setSelectedAnalyticsEventId] = useState("1");
@@ -111,6 +114,10 @@ export default function DashboardPage() {
         ]);
 
         setMyEvents(Array.isArray(eventsData) ? eventsData : []);
+        if (userProfile?.email) {
+          const tickets = await getMyTickets(userProfile.email).catch(() => []);
+          setMyTickets(tickets);
+        }
         const loadedAllEvents = Array.isArray(allEventsData) && allEventsData.length > 0
           ? allEventsData
           : [
@@ -416,6 +423,18 @@ export default function DashboardPage() {
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
+
+              {myTickets.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {myTickets.map((ticket) => (
+                    <EventTicketCard
+                      key={`ticket-${ticket.id}`}
+                      ticket={ticket}
+                      event={{ title: `Event ${ticket.eventId}` }}
+                    />
+                  ))}
+                </div>
+              )}
 
               {myEvents.length === 0 ? (
                 <div className="py-12 text-center bg-zinc-50 rounded-2xl border border-zinc-200 space-y-3">

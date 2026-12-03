@@ -18,7 +18,7 @@ import {
   ExternalLink,
   AlertCircle
 } from "lucide-react";
-import { registerForEvent, registerForHackathon, upvoteProject } from "@/lib/api";
+import { registerForHackathon, upvoteProject } from "@/lib/api";
 
 export default function DetailDrawer({ isOpen, onClose, type, data }) {
   const [actionDone, setActionDone] = useState(false);
@@ -71,8 +71,9 @@ const formattedEnd = data.endDate
     setActionError("");
     try {
       if (type === "event") {
-        await registerForEvent(data.id);
-        setActionDone(true);
+        onClose();
+        window.location.href = `/events/${data.id}#register`;
+        return;
       } else if (type === "hackathon") {
         await registerForHackathon(data.id);
         setActionDone(true);

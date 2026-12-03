@@ -261,11 +261,10 @@ export async function getEventById(id) {
   }
 }
 
-export async function registerForEvent(eventId) {
+export async function registerForEvent(eventId, registration = {}) {
   try {
-    return await fetchAPI(`/api/events/${eventId}/register`, {
-      method: "POST"
-    });
+    const { registerForEventWithTicket } = await import("./eventTicketApi");
+    return await registerForEventWithTicket(eventId, registration);
   } catch (err) {
     console.error(`Failed to register for event ID ${eventId}:`, err);
     throw err;

@@ -191,6 +191,13 @@ export default function OrganizerAnalyticsDashboard({ eventId, initialEvent = nu
               <RefreshCw className="w-4 h-4" />
             </button>
 
+            <Link
+              href={`/events/${eventId}/check-in`}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs rounded-xl transition-all"
+            >
+              <UserCheck className="w-4 h-4" />
+              <span>Open Check-in</span>
+            </Link>
             <button
               onClick={handleExportCSV}
               disabled={exporting}
