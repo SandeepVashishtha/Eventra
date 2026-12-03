@@ -93,12 +93,14 @@ function getAuthHeader() {
 async function fetchAPI(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint}`;
   try {
+    // Extract headers from options to prevent overwriting
+    const { headers: optHeaders, ...rest } = options;
     const res = await fetch(url, {
-      ...options,
+      ...rest,
       headers: {
         "Content-Type": "application/json",
         ...getAuthHeader(),
-        ...options.headers,
+        ...(optHeaders || {}),
       },
     });
 
