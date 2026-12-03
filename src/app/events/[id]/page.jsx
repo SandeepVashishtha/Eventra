@@ -6,22 +6,19 @@ import { useParams } from "next/navigation";
 import { 
   Calendar, 
   MapPin, 
-  Users, 
   Clock, 
   ArrowLeft, 
-  CheckCircle2, 
-  Share2, 
   Globe, 
   Sparkles,
-  Award,
   ShieldCheck,
   UserCheck,
-  AlertCircle,
-  BarChart3
+  BarChart3,
+  ScanLine
 } from "lucide-react";
-import { getEventById, registerForEvent } from "@/lib/api";
+import { getEventById } from "@/lib/api";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import { formatEventDate, formatEventTime } from "@/lib/dateUtils";
+import EventRegistrationForm from "@/components/tickets/EventRegistrationForm";
 
 export default function EventDetailPage() {
   const params = useParams();
@@ -29,9 +26,7 @@ export default function EventDetailPage() {
 
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [isRegistering, setIsRegistering] = useState(false);
-  const [actionError, setActionError] = useState("");
-  const [registered, setRegistered] = useState(false);
+  const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
     async function loadEvent() {
@@ -51,23 +46,11 @@ export default function EventDetailPage() {
     }
   }, [eventId]);
 
-  const handleRegister = async () => {
-    setIsRegistering(true);
-    setActionError("");
-    try {
-      await registerForEvent(eventId);
-      setRegistered(true);
-      setEvent((prev) => ({
-        ...prev,
-        registeredCount: (prev?.registeredCount || 0) + 1
-      }));
-    } catch (err) {
-      console.warn("Registration error", err);
-      setActionError(err?.message || "Could not complete your registration. Please try again.");
-    } finally {
-      setIsRegistering(false);
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.hash === "#register") {
+      setShowForm(true);
     }
-  };
+  }, []);
 
   if (loading) {
     return (
@@ -230,32 +213,16 @@ export default function EventDetailPage() {
                 </div>
               </div>
 
-              {/* RSVP Button */}
-              {registered ? (
-                <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-center space-y-1">
-                  <CheckCircle2 className="w-6 h-6 text-[#00b887] mx-auto" />
-                  <div className="text-sm font-bold">You are Registered!</div>
-                  <div className="text-xs text-emerald-600">Calendar invite sent to your account.</div>
-                </div>
+              {showForm ? (
+                <EventRegistrationForm eventId={eventId} event={event} />
               ) : (
                 <button
-                  onClick={handleRegister}
-                  disabled={isRegistering}
-                  className="w-full py-3.5 px-6 bg-[#00b887] hover:bg-[#049d73] text-white font-bold text-sm rounded-2xl shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  onClick={() => setShowForm(true)}
+                  className="w-full py-3.5 px-6 bg-[#00b887] hover:bg-[#049d73] text-white font-bold text-sm rounded-2xl shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <UserCheck className="w-4 h-4" />
-                  <span>{isRegistering ? "Registering..." : "RSVP / Register Now"}</span>
+                  <span>Register for this event</span>
                 </button>
-              )}
-
-              {actionError && (
-                <div
-                  role="alert"
-                  className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-xs flex items-start gap-2 font-medium"
-                >
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-px" />
-                  <span>{actionError}</span>
-                </div>
               )}
 
               <div className="flex items-center justify-center gap-2 text-xs text-zinc-500 pt-2 border-t border-zinc-100">
@@ -263,7 +230,14 @@ export default function EventDetailPage() {
                 <span>Free Entry • Instant RSVP</span>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 space-y-2">
+                <Link
+                  href={`/events/${eventId}/check-in`}
+                  className="w-full py-2.5 px-4 bg-zinc-100 hover:bg-emerald-50 hover:text-emerald-900 border border-zinc-200 hover:border-emerald-300 text-zinc-700 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2"
+                >
+                  <ScanLine className="w-4 h-4 text-[#00b887]" />
+                  <span>Organizer Check-in</span>
+                </Link>
                 <Link
                   href={`/events/${eventId}/analytics`}
                   className="w-full py-2.5 px-4 bg-zinc-100 hover:bg-emerald-50 hover:text-emerald-900 border border-zinc-200 hover:border-emerald-300 text-zinc-700 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2"
