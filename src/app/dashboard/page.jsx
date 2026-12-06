@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { 
   User, 
   Calendar, 
@@ -18,7 +18,8 @@ import {
   ShieldCheck, 
   Lock,
   CalendarX,
-  BarChart3
+  BarChart3,
+  Bookmark
 } from "lucide-react";
 import { 
   getUserProfile, 
@@ -36,13 +37,36 @@ import ProjectCard from "@/components/ui/ProjectCard";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import OrganizerAnalyticsDashboard from "@/components/analytics/OrganizerAnalyticsDashboard";
 
-export default function DashboardPage() {
+const DASHBOARD_TABS = new Set([
+  "events",
+  "hackathons",
+  "projects",
+  "notifications",
+  "analytics",
+  "bookmarks"
+]);
+
+function getStoredBookmarks() {
+  if (typeof window === "undefined") return [];
+  try {
+    const saved = JSON.parse(localStorage.getItem("eventra_bookmarks") || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function DashboardPageInner() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(false);
-  const [activeTab, setActiveTab] = useState("events");
+  const tabFromUrl = searchParams.get("tab");
+  const activeTab = tabFromUrl && DASHBOARD_TABS.has(tabFromUrl) ? tabFromUrl : "events";
+  const [bookmarks, setBookmarks] = useState([]);
 
   const [myEvents, setMyEvents] = useState([]);
   const [allEvents, setAllEvents] = useState([]);
@@ -134,6 +158,28 @@ export default function DashboardPage() {
 
     loadDashboardData();
   }, []);
+
+  useEffect(() => {
+    const refreshBookmarks = () => setBookmarks(getStoredBookmarks());
+    refreshBookmarks();
+    window.addEventListener("storage", refreshBookmarks);
+    window.addEventListener("focus", refreshBookmarks);
+    return () => {
+      window.removeEventListener("storage", refreshBookmarks);
+      window.removeEventListener("focus", refreshBookmarks);
+    };
+  }, []);
+
+  const selectTab = (tab) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === "events") {
+      params.delete("tab");
+    } else {
+      params.set("tab", tab);
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
 
   const handleLogout = () => {
     if (typeof window !== "undefined") {
@@ -344,7 +390,7 @@ export default function DashboardPage() {
           
           <div className="flex items-center space-x-2 border-b border-zinc-100 pb-4 overflow-x-auto">
             <button
-              onClick={() => setActiveTab("events")}
+              onClick={() => selectTab("events")}
               className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
                 activeTab === "events"
                   ? "bg-[#00b887] text-white shadow-md shadow-emerald-200"
@@ -356,7 +402,7 @@ export default function DashboardPage() {
             </button>
 
             <button
-              onClick={() => setActiveTab("hackathons")}
+              onClick={() => selectTab("hackathons")}
               className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
                 activeTab === "hackathons"
                   ? "bg-amber-500 text-white shadow-md shadow-amber-200"
@@ -368,7 +414,7 @@ export default function DashboardPage() {
             </button>
 
             <button
-              onClick={() => setActiveTab("projects")}
+              onClick={() => selectTab("projects")}
               className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
                 activeTab === "projects"
                   ? "bg-emerald-600 text-white shadow-md shadow-emerald-200"
@@ -380,7 +426,7 @@ export default function DashboardPage() {
             </button>
 
             <button
-              onClick={() => setActiveTab("notifications")}
+              onClick={() => selectTab("notifications")}
               className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
                 activeTab === "notifications"
                   ? "bg-blue-600 text-white shadow-md shadow-blue-200"
@@ -392,7 +438,7 @@ export default function DashboardPage() {
             </button>
 
             <button
-              onClick={() => setActiveTab("analytics")}
+              onClick={() => selectTab("analytics")}
               className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
                 activeTab === "analytics"
                   ? "bg-emerald-800 text-white shadow-md shadow-emerald-200"
@@ -401,6 +447,18 @@ export default function DashboardPage() {
             >
               <BarChart3 className="w-4 h-4" />
               <span>Organizer Analytics</span>
+            </button>
+
+            <button
+              onClick={() => selectTab("bookmarks")}
+              className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
+                activeTab === "bookmarks"
+                  ? "bg-violet-600 text-white shadow-md shadow-violet-200"
+                  : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+              }`}
+            >
+              <Bookmark className="w-4 h-4" />
+              <span>Bookmarks ({bookmarks.length})</span>
             </button>
           </div>
 
@@ -587,6 +645,61 @@ export default function DashboardPage() {
       </div>
 
       {/* Edit Profile Modal */}
+
+          {activeTab === "bookmarks" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-extrabold text-zinc-900">
+                  Saved Bookmarks
+                </h3>
+              </div>
+
+              {bookmarks.length === 0 ? (
+                <div className="py-12 text-center bg-zinc-50 rounded-2xl border border-zinc-200 space-y-3">
+                  <Bookmark className="w-10 h-10 text-zinc-300 mx-auto" />
+                  <h4 className="text-sm font-bold text-zinc-800">No bookmarks yet</h4>
+                  <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+                    Save an event, hackathon, or project from its card and it will show up here.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Link
+                      href="/events"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#00b887] text-white font-bold text-xs rounded-xl shadow-md"
+                    >
+                      <span>Browse Events</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <Link
+                      href="/hackathons"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 text-white font-bold text-xs rounded-xl shadow-md"
+                    >
+                      <span>Browse Hackathons</span>
+                    </Link>
+                    <Link
+                      href="/projects"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-md"
+                    >
+                      <span>Browse Projects</span>
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {bookmarks.map((item, index) => {
+                    const key = `bookmark-${item.type || "item"}-${item.id || index}`;
+                    if (item.type === "hackathon") {
+                      return <HackathonCard key={key} hackathon={item} />;
+                    }
+                    if (item.type === "project") {
+                      return <ProjectCard key={key} project={item} />;
+                    }
+                    return <EventCard key={key} event={item} />;
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
       {isEditingProfile && (
         <div className="fixed inset-0 z-50 overflow-hidden flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs" onClick={() => setIsEditingProfile(false)} />
@@ -656,5 +769,22 @@ export default function DashboardPage() {
       )}
 
     </main>
+  );
+}
+
+
+export default function DashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#f4fbf7] text-zinc-900 font-sans py-12">
+          <div className="max-w-7xl mx-auto px-4 text-center text-xs text-zinc-400 py-16">
+            Loading dashboard...
+          </div>
+        </main>
+      }
+    >
+      <DashboardPageInner />
+    </Suspense>
   );
 }
