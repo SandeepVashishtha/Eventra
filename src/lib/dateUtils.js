@@ -1,4 +1,4 @@
-function normalizeEventDate(value) {
+export function normalizeEventDate(value) {
   if (!value) return null;
 
   const iso = /^\d{4}-\d{2}-\d{2}$/.test(value)

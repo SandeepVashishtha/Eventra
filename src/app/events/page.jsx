@@ -22,6 +22,7 @@ import EventCard from "@/components/ui/EventCard";
 import DetailDrawer from "@/components/ui/DetailDrawer";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import { formatEventDate } from "@/lib/dateUtils";
+import { getFeaturedByDate } from "@/lib/featured";
 
 const SEARCH_HISTORY_KEY = "eventra_recent_searches";
 
@@ -156,7 +157,7 @@ export default function EventsPage() {
     return matchesSearch && matchesFormat && matchesLocation;
   });
 
-  const featuredEvent = events[0];
+  const featuredEvent = getFeaturedByDate(events, "eventDate");
 
   return (
     <main className="min-h-screen bg-[#f4fbf7] text-zinc-900 font-sans py-12">

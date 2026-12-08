@@ -18,6 +18,7 @@ import {
   UserCheck
 } from "lucide-react";
 import { getProjects } from "@/lib/api";
+import { getFeaturedProject } from "@/lib/featured";
 import ProjectCard from "@/components/ui/ProjectCard";
 import DetailDrawer from "@/components/ui/DetailDrawer";
 import { CardSkeleton } from "@/components/ui/Skeleton";
@@ -99,7 +100,7 @@ export default function ProjectsPage() {
     return 0;
   });
 
-  const featuredProject = projects[0];
+  const featuredProject = getFeaturedProject(projects);
 
   return (
     <main className="min-h-screen bg-[#f4fbf7] text-zinc-900 font-sans py-12">
