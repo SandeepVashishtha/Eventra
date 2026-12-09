@@ -90,7 +90,12 @@ function getAuthHeader() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function fetchAPI(endpoint, options = {}) {
+function isCredentialAuthEndpoint(endpoint) {
+  const path = String(endpoint || "").split("?")[0];
+  return /^\/api\/auth\/(login|signup|register)\/?$/.test(path);
+}
+
+export async function fetchAPI(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint}`;
   try {
     // Extract headers from options to prevent overwriting
@@ -104,7 +109,7 @@ async function fetchAPI(endpoint, options = {}) {
       },
     });
 
-    if (res.status === 401 && typeof window !== "undefined") {
+    if (res.status === 401 && typeof window !== "undefined" && !isCredentialAuthEndpoint(endpoint)) {
       if (!options._isRetry) {
         const refreshed = await attemptTokenRefresh();
         if (refreshed) {
