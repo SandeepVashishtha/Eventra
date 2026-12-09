@@ -14,6 +14,7 @@ import {
   PlusCircle
 } from "lucide-react";
 import { getHackathons } from "@/lib/api";
+import { getFeaturedByDate } from "@/lib/featured";
 import HackathonCard from "@/components/ui/HackathonCard";
 import DetailDrawer from "@/components/ui/DetailDrawer";
 import { CardSkeleton } from "@/components/ui/Skeleton";
@@ -54,7 +55,7 @@ export default function HackathonsPage() {
     return matchesSearch && matchesMode;
   });
 
-  const featuredHackathon = hackathons[0];
+  const featuredHackathon = getFeaturedByDate(hackathons, "startDate");
 
   return (
     <main className="min-h-screen bg-[#f4fbf7] text-zinc-900 font-sans py-12">
