@@ -65,6 +65,41 @@ export default function Navbar() {
     checkAuth();
   }, [pathname]);
 
+  // Lock background scrolling while the mobile drawer is open, and allow
+  // closing it with the Escape key.
+  useEffect(() => {
+    if (!isMobileMenuOpen || typeof window === "undefined") return;
+
+    const html = document.documentElement;
+    const body = document.body;
+    const scrollbarWidth = window.innerWidth - html.clientWidth;
+
+    const previous = {
+      htmlOverflow: html.style.overflow,
+      bodyOverflow: body.style.overflow,
+      bodyPaddingRight: body.style.paddingRight,
+    };
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    // Compensate for the removed scrollbar so the layout doesn't shift.
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      html.style.overflow = previous.htmlOverflow;
+      body.style.overflow = previous.bodyOverflow;
+      body.style.paddingRight = previous.bodyPaddingRight;
+    };
+  }, [isMobileMenuOpen]);
+
   const handleLogout = () => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("eventra_token");
@@ -217,6 +252,8 @@ export default function Navbar() {
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 className="p-2 -mr-2 text-neutral-700 hover:text-neutral-950 rounded-lg transition-colors cursor-pointer"
                 aria-label="Toggle Navigation Menu"
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="mobile-navigation-drawer"
               >
                 {isMobileMenuOpen ? (
                   <X className="w-5 h-5" />
@@ -236,20 +273,28 @@ export default function Navbar() {
 
       {/* Minimal Mobile Drawer */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden">
+        <div
+          id="mobile-navigation-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation"
+          className="fixed inset-0 z-[60] overflow-hidden overscroll-none"
+        >
           <div
-            className="fixed inset-0 bg-neutral-950/20 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-neutral-950/40 backdrop-blur-sm transition-opacity"
             onClick={() => setIsMobileMenuOpen(false)}
+            aria-hidden="true"
           />
 
           <div className="fixed inset-y-0 right-0 max-w-full flex">
-            <div className="w-screen max-w-sm bg-white p-6 shadow-2xl flex flex-col justify-between border-l border-neutral-200">
+            <div className="w-screen max-w-sm h-full overflow-y-auto overscroll-contain bg-white p-6 shadow-2xl flex flex-col justify-between border-l border-neutral-200">
               
               <div>
                 <div className="flex items-center justify-between pb-6 border-b border-neutral-100">
                   <span className="text-sm font-semibold text-neutral-950">Navigation</span>
                   <button
                     onClick={() => setIsMobileMenuOpen(false)}
+                    aria-label="Close Navigation Menu"
                     className="p-1 text-neutral-400 hover:text-neutral-900 rounded-md transition-colors"
                   >
                     <X className="w-5 h-5" />
