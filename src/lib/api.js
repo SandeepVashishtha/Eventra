@@ -371,7 +371,18 @@ export async function getEventAnalytics(eventId) {
   }
 }
 
-export function exportEventRegistrationsCSV(analyticsData, eventTitle = "event") {
+// Quote one CSV cell. Values that start with = + - @ (even after spaces)
+// or with a tab / carriage return get a leading ' so Excel and Sheets show
+// them as text instead of running them as a formula.
+function csvCell(value) {
+  let text = value == null ? "" : String(value);
+  if (/^[\t\r]|^\s*[=+\-@]/.test(text)) {
+    text = `'${text}`;
+  }
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+export function buildRegistrationsCSV(analyticsData) {
   if (!analyticsData || !analyticsData.attendees || analyticsData.attendees.length === 0) {
     throw new Error("No attendee registration data available to export.");
   }
@@ -380,16 +391,20 @@ export function exportEventRegistrationsCSV(analyticsData, eventTitle = "event")
 
   const rows = analyticsData.attendees.map((attendee) => [
     attendee.id,
-    `"${attendee.name.replace(/"/g, '""')}"`,
+    attendee.name,
     attendee.email,
-    `"${attendee.role.replace(/"/g, '""')}"`,
-    `"${attendee.location.replace(/"/g, '""')}"`,
+    attendee.role,
+    attendee.location,
     attendee.registeredAt,
     attendee.checkedIn ? "Yes" : "No",
     attendee.checkInTime || "N/A"
   ]);
 
-  const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+  return [headers.join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
+}
+
+export function exportEventRegistrationsCSV(analyticsData, eventTitle = "event") {
+  const csvContent = buildRegistrationsCSV(analyticsData);
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   let link;
